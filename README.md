@@ -189,7 +189,30 @@ its done in .xml file
 ```xml
 <field name="test"/>
 ```
+#### Class
+they are other class but this is an example
+```xml
+<field name="test" class ="o_force_ltr"/>
+```
 #### widget
 there is multiple widget available
-
-
+1. many2one_avatar_user
+    ```xml
+    <field name="test" widget="many2one_avatar_user"/>
+    ```
+2. priority
+    ```xml
+    <field name="test" widget="priority"/>
+    ```
+3. list_activity
+    ```xml
+    <field name="test" widget="list_activity"/>
+    ```
+4. remaining_days
+    ```xml
+    <field name="test" widget="remaining_days"/>
+    ```
+5. monetary
+    ```xml
+    <field name="test" widget="monetary"/>
+    ```
