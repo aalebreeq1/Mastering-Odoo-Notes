@@ -242,4 +242,23 @@ def _calculate_age(self):
         if record.dob:
             record.age = fields.context.today().year - record.dob           
 ```
+## constraints
+There is two type of constraints
 
+### 1. SQL constraintss (its DB level)
+in v19+ its called 'Models.Constraints'
+``` python
+_check_valid_grade = models.Constraint(
+    'CHECK(grade >= 0 AND grade <= 100)',
+    'The grade must be between 0 and 100!',
+)
+```
+### 2. python constraints (its Python level)
+```python
+@api.constrains('check_in', 'check_out')
+def _check_times(self):
+    for record in self:
+        if record.check_in and record.check_out:
+            if record.check_out <= record.check_in:
+                raise ValidationError("Check Out time must be after Check In")
+```
