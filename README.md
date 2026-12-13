@@ -253,6 +253,10 @@ _check_valid_grade = models.Constraint(
     'The grade must be between 0 and 100!',
 )
 ```
+in v18 and older its _sql_constraints
+```python
+_sql_constraints= [("_check_valid_grade"),("CHECK(grade >= 0 AND grade <= 100)","The grade must be between 0 and 100!")]
+```
 ### 2. python constraints (its Python level)
 ```python
 @api.constrains('check_in', 'check_out')
