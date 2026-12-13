@@ -225,3 +225,11 @@ it will return the sum of all records
 ```xml
 <field name="test" sum="total"/>
 ```
+
+## onchange
+it changes a value of something based on the change in other fields
+```python
+@api.onchange('co1')
+def on_change_value(self):
+    self.result = self.co1 + self.co2
+```
