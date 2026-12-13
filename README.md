@@ -85,6 +85,19 @@ name= fields.char()
 ```
 ## python fields attribute
 
+### track
+if it true it will post any changes that performed on field value in the chatter
+``` python 
+test = fields.Char(string="test", track=True)
+```
+### readonly
+``` python 
+test = fields.Char(string="test", readonly=True)
+```
+### groups
+``` python 
+test = fields.Char(string="test", groups="base.user_groups")
+```
 
 ## Odoo Security
 three layers of security in Odoo
