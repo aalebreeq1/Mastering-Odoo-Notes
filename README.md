@@ -216,3 +216,12 @@ there is multiple widget available
     ```xml
     <field name="test" widget="monetary"/>
     ```
+6. many2many_tags
+    ```xml
+    <field name="test" widget="many2many_tags"/>
+    ```
+#### sum 
+it will return the sum of all records
+```xml
+<field name="test" sum="total"/>
+```
