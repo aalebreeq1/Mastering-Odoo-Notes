@@ -171,8 +171,25 @@ its done in .xml file
 ```xml
 <field name="test" readonly="1"/>
 ```
-### optional
+#### optional
 ```xml
-<field name="test" optional/>
+<field name="test" optional="show"/>
+<!-- or -->
+<field name="test" optional="hide"/>
 ```
+#### groups
+```xml
+<field name="test" groups="base.group_user"/>
+```
+#### Domain
+```xml
+<field name="test" domain="[('user_id', '=','True')]"/>
+```
+#### Options
+```xml
+<field name="test"/>
+```
+#### widget
+there is multiple widget available
+
 
