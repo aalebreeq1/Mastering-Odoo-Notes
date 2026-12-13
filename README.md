@@ -83,6 +83,8 @@ order_id = fields.Many2one('order')
 #tags
 name= fields.char()
 ```
+## python fields attribute
+
 
 ## Odoo Security
 three layers of security in Odoo
