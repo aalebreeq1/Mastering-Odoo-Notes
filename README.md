@@ -233,3 +233,13 @@ it changes a value of something based on the change in other fields
 def on_change_value(self):
     self.result = self.co1 + self.co2
 ```
+## computed fields
+its used to set value to specific fields
+```python 
+@api.depends("dob")
+def _calculate_age(self):
+    for record in self:
+        if record.dob:
+            record.age = fields.context.today().year - record.dob           
+```
+
