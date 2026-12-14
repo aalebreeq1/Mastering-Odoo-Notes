@@ -100,22 +100,89 @@ test = fields.Char(string="test", groups="base.user_groups")
 ```
 
 ## Odoo Security
-three layers of security in Odoo
+There are three main components of security in Odoo:
 
-### 1-  Groups
-its done in .xml file 
+1. Groups: Define user roles.
+2. Access Rights (ACL): Control model-level permissions.
+3. Record Rules: Control record-level permissions.
 
+### 1- Groups
+Groups are defined in security/security.xml.
+#### Creating a category
 ```xml
+<record id="my_app_category" model="ir.module.category">
+    <field name="name">My Application</field>
+    <field name="description">My category</field>
+    <field name="sequence">10</field>
+</record>
 ```
-### 2- Access Right
-its done in ir.model.access.csv
+#### Creating a group (Odoo 18 and earlier)
+```xml
+<record id="my_app_user_group" model="res.groups">
+    <field name="name">User</field>
+    <field name="category_id" ref="my_app_category"/>
+    <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+</record>
+```
+#### Creating a privilege (Odoo 19)
+```xml
+<record id="my_app_privilege" model="res.groups.privilege">
+    <field name="name">My Application</field>
+    <field name="category_id" ref="my_app_category"/>
+</record>
+```
+#### Creating a group (Odoo 19)
+```xml
+<record id="my_app_user_group" model="res.groups">
+    <field name="name">User</field>
+    <field name="privilege_id" ref="my_app_privilege"/>
+    <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+</record>
+```
+Note: implied_ids is used to inherit other groups and their permissions.
+### 2- Access Rights (ACL)
+Access rights determine what operations users can perform on a model.
+They are defined in security/ir.model.access.csv.
 ```csv
-id,name,model_id:id,group_id:id, perm_read, perm_write, perm_create,perm_unlink 
-access_am_my_app,produt.template,my_app_base_group, 1,1,1,1
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_my_app_user,my.app.user,model_my_app,my_app_user_group,1,1,1,0
 ```
-### 3- record rule
-its done in .xml file 
+| Permission | Description |
+|---|---|
+| perm_read | Read records |
+| perm_write | Update records |
+| perm_create | Create records |
+| perm_unlink | Delete records |
 
+- 1: Permission granted.
+- 0: Permission not granted.
+### 3- Record Rules
+Record rules determine which records users can access.
+They are defined in security/record_rules.xml.
+#### Allow users to access their own records
+```xml
+<record id="my_app_user_rule" model="ir.rule">
+    <field name="name">Own Records Only</field>
+    <field name="model_id" ref="model_my_app"/>
+    <field name="groups" eval="[(4, ref('my_app_user_group'))]"/>
+    <field name="domain_force">[('user_id', '=', user.id)]</field>
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="True"/>
+    <field name="perm_create" eval="True"/>
+    <field name="perm_unlink" eval="True"/>
+</record>
+```
+#### Common record rule domains
+
+| Domain | Description |
+|---|---|
+| `[('user_id', '=', user.id)]` | Assigned records |
+| `[('create_uid', '=', user.id)]` | Created records |
+| `[('company_id', 'in', company_ids)]` | Enabled companies' records |
+| `[(1, '=', 1)]` | All records |
+| `[(1, '=', 0)]` | No records |
+
+Note: False in record rule permissions means the rule is not applied to that operation, not that the operation is denied.
 
 ## menus
 ### Parent Menu
@@ -321,3 +388,135 @@ Return Type: Recordset
 ``` python
 employees = self.env['hr.employee'].search_fetch(domain=[('active', '=', True)],field_names=['name', 'work_email'],offset=2,limit=3,order='id desc')
 ```
+
+## Extending model 
+### step one: find the model name that you want to extend 
+there is there way to find the model name 
+1. from the URL there is model=
+2. from the metadata in the debug tools
+3. form the view form in the debug tools 
+
+### step two: make an new custom module 
+1. inhert the targeted model in the new module 
+    ``` python
+    _inherit='stock.move'
+    ```
+2. inhert the view
+    to get the inherit_id go to debug -> Edit View: -> external_id
+    example of inherit view
+    ``` xml
+    <odoo>
+    <record id="unique_id" model="ir.ui.view">
+        <field name="name">extended.model</field>
+        <field name="model">stock.move</field>
+        <field name="inherit_id" ref="base.stock_move_form"/>
+        <field name="arch" type="xml">
+            <form>
+            </form>
+        </field>
+    </record>
+    </odoo>
+    ```
+
+## xpath
+XPath is used to extend and modify existing views in Odoo without modifying the original view.
+
+Possible position values:
+1. after
+2. before
+3. inside
+4. replace
+5. attributes
+6. move
+
+### Adding new field after existing field
+```xml
+<xpath expr="//field[@name='targeted_field_name']" position="after">
+    <field name="testing_field"/>
+</xpath>
+```
+### Adding new field before existing field
+```xml
+<xpath expr="//field[@name='targeted_field_name']" position="before">
+    <field name="testing_field"/>
+</xpath>
+```
+### Adding new field inside existing group
+```xml
+<xpath expr="//group[@name='existing_group']" position="inside">
+    <field name="testing_field"/>
+</xpath>
+```
+### Replacing existing field with another field
+```xml
+<xpath expr="//field[@name='targeted_field_name']" position="replace">
+    <field name="testing_field"/>
+</xpath>
+```
+### Removing existing field from the view
+```xml
+<xpath expr="//field[@name='targeted_field_name']" position="replace"/>
+```
+### Updating existing field attributes
+```xml
+<xpath expr="//field[@name='targeted_field_name']" position="attributes">
+    <attribute name="required">True</attribute>
+    <attribute name="readonly">False</attribute>
+    <attribute name="string">New Label</attribute>
+</xpath>
+```
+### Updating existing group attributes
+```xml
+<xpath expr="//group[@name='existing_group']" position="attributes">
+    <attribute name="string">Personal Info</attribute>
+</xpath>
+```
+### Updating existing group attributes using its position
+```xml
+<xpath expr="//form/sheet/group[1]/group[2]" position="attributes">
+    <attribute name="string">Personal Info</attribute>
+</xpath>
+```
+### Removing existing field attribute
+```xml
+<xpath expr="//field[@name='targeted_field_name']" position="attributes">
+    <attribute name="readonly"/>
+</xpath>
+```
+### Moving existing field after another field
+```xml
+<xpath expr="//field[@name='targeted_field_name']" position="after">
+    <xpath expr="//field[@name='testing_field']" position="move"/>
+</xpath>
+```
+### Moving existing field before another field
+```xml
+<xpath expr="//field[@name='targeted_field_name']" position="before">
+    <xpath expr="//field[@name='testing_field']" position="move"/>
+</xpath>
+```
+### Moving existing field inside another group
+```xml
+<xpath expr="//group[@name='existing_group']" position="inside">
+    <xpath expr="//field[@name='testing_field']" position="move"/>
+</xpath>
+```
+### Common XPath expressions
+| Expression | Description |
+|---|---|
+| `//field[@name='name']` | Target a field by name |
+| `//group[@name='info']` | Target a group by name |
+| `//page[@name='details']` | Target a notebook page |
+| `//button[@name='action_confirm']` | Target a button |
+| `//notebook` | Target a notebook |
+| `//form/sheet/group` | Target a group using its path |
+| `//group[1]` | Target the first group among its siblings |
+| `//group[last()]` | Target the last group among its siblings |
+| `//field[@name='name']/..` | Target the parent of a field |
+| `(//field[@name='name'])[2]` | Target the second occurrence of a field |
+### Important notes
+- The default position value is `inside`.
+- XPath applies changes to the first matching element.
+- XPath modifies the view, not the model or database.
+- Targeting elements by name is preferred over targeting them by position.
+- The `move` position must be used inside another inheritance specification.
