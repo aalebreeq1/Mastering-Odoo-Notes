@@ -85,10 +85,10 @@ name= fields.char()
 ```
 ## python fields attribute
 
-### track
-if it true it will post any changes that performed on field value in the chatter
+### tracking
+if it true it will post any changes that performed on field value in the chatter its supported by all data type except HTML fields
 ``` python 
-test = fields.Char(string="test", track=True)
+test = fields.Char(string="test", tracking=True)
 ```
 ### readonly
 ``` python 
@@ -240,7 +240,20 @@ it will return the sum of all records
 ```xml
 <field name="test" sum="total"/>
 ```
-
+### Chatter
+the chatter only appears in form view
+and the modle must inherit from 
+```python 
+_inherit=['mail.thread', 'mail.activity.mixin']
+```
+and in the form view at the end after </sheet> add:
+```xml
+<chatter>
+    <field name="message_follower_ids" />
+    <field name="activity_ids" />
+    <field name="message_ids" />
+</chatter>
+```
 ## onchange
 it changes a value of something based on the change in other fields
 ```python
