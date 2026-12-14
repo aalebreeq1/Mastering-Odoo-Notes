@@ -294,3 +294,30 @@ def _check_times(self):
             if record.check_out <= record.check_in:
                 raise ValidationError("Check Out time must be after Check In")
 ```
+## search function 
+There is four type of search function in odoo:
+
+### 1.search()
+Purpose: Find record mtaching domain 
+Return Type: Recordset
+``` python
+employees = self.env['hr.employee'].search(domain=[('active', '=', True)]offset=2,limit=3,order='id desc')
+```
+### 2.search_count()
+Purpose: Count records matching a domain
+Return Type: Integer
+``` python
+employees_count = self.env['hr.employee'].search_count(domain=[('active', '=', True)],limit=100)
+```
+### 3.search_read()
+Purpose: Find records and retrieve their field values
+Return Type: List of dictionaries
+``` python
+employees = self.env['hr.employee'].search_read(domain=[('active', '=', True)],fields=['name', 'department_id', 'work_email'],offset=2,limit=3,order='id desc')
+```
+### 4. search_fetch()
+Purpose: Find records and preload fields
+Return Type: Recordset
+``` python
+employees = self.env['hr.employee'].search_fetch(domain=[('active', '=', True)],field_names=['name', 'work_email'],offset=2,limit=3,order='id desc')
+```
