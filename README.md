@@ -514,9 +514,20 @@ Possible position values:
 | `//group[last()]` | Target the last group among its siblings |
 | `//field[@name='name']/..` | Target the parent of a field |
 | `(//field[@name='name'])[2]` | Target the second occurrence of a field |
-### Important notes
-- The default position value is `inside`.
-- XPath applies changes to the first matching element.
-- XPath modifies the view, not the model or database.
-- Targeting elements by name is preferred over targeting them by position.
-- The `move` position must be used inside another inheritance specification.
+
+## Qweb Reports
+### Reports Actions
+there is two type of report:
+1. pdf
+2. html
+``` xml
+<record id="testing_report" model="it.actions.report">
+    <field name="name">Testing</field>
+    <field name="model">stock.move</field>
+    <field name="report_type">qweb-pdf</field>
+    <field name="report_name">testing.report_view</field>
+    <field name="report_file">testing.report_view</field>
+    <field name="binding_model_id" ref="model_stock_stock"/>
+    <field name="binding_type">report</field>
+</record>
+```
