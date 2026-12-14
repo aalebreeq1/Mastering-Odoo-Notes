@@ -531,3 +531,24 @@ there is two type of report:
     <field name="binding_type">report</field>
 </record>
 ```
+## basic report template
+``` xml
+<template id="testing_report_view">
+    <t t-call="web.html_container">
+        <t t-foreach="docs" t-as="stock">
+            <t to-call="web.internal_layout">
+            <!-- here is the custom items -->
+                <div>
+                <h1>testing report</h1>
+                <p> this report tis design for learning purposes</p>
+                <p>Author: <span t-field="stock.user_id"></span></p>
+                <p>Start date: <span t-field="stock.start_date"></span></p>
+                <p>End Date: <span t-field="stock.end_date"></span></p>
+                </div>
+            <!-- end of custom items -->
+            </t>
+        </t>
+    </t>
+</template>
+
+```
