@@ -20,9 +20,7 @@ demo/
 ```
 command:
 ```shell
-./odoo/bin scaffold <module_name> <destination_path>
-# if its not working
-python odoo/bin scaffold <module_name> <destination_path>
+python <odoo bin path> scaffold <module_name> <destination_path>
 ```
 ## Data Types Available in odoo
 
@@ -550,5 +548,6 @@ there is two type of report:
         </t>
     </t>
 </template>
-
 ```
+
+## OWL JS framework
