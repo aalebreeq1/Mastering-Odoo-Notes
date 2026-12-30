@@ -550,4 +550,61 @@ there is two type of report:
 </template>
 ```
 
-## OWL JS framework
+## Data Type Conversion Functions:
+
+### decode()
+convert bytes into string 
+
+``` python
+# Bytes
+raw = b'{"name": "Abdulla"}'
+
+# Convert to string
+text = raw.decode("utf-8")
+
+# Result: str
+# '{"name": "Abdulla"}'
+```
+
+### encode()
+convert string into bytes
+``` python
+# String
+raw = '{"name": "Abdulla"}'
+
+# Convert to bytes
+text = raw.encode("utf-8")
+
+# Result: bytes
+# b'{"name": "Abdulla"}'
+```
+### json.loads()
+Converts a JSON string into a Python object.
+
+``` python
+import json
+
+# JSON string
+raw = '{"name": "Abdulla"}'
+
+# Convert to dictionary
+data = json.loads(raw)
+
+# Result: dict
+# {"name": "Abdulla"}
+```
+### json.dumps()
+Converts a Python object into a JSON string.
+
+```pyhton
+import json
+
+# Dictionary
+raw = {"name": "Abdulla"}
+
+# Convert to JSON string
+text = json.dumps(raw)
+
+# Result: str
+# '{"name": "Abdulla"}'
+```
