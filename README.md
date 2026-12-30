@@ -608,3 +608,26 @@ text = json.dumps(raw)
 # Result: str
 # '{"name": "Abdulla"}'
 ```
+## accessing different data type values:
+
+### dictonary (object)
+``` python
+header.get("direction") 
+# direction is the key
+```
+### Selection
+``` python 
+self._fields["method"].get_values(self.env)
+```
+
+## URLs functions
+
+### urlsplit()
+``` python
+from urllib.parse import urlsplit
+
+url = "https://example.com:443/api/orders?id=100#details"
+
+parsed_url = urlsplit(url)
+```
+![alt text](image.png)
