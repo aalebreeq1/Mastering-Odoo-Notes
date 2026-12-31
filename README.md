@@ -631,3 +631,50 @@ url = "https://example.com:443/api/orders?id=100#details"
 parsed_url = urlsplit(url)
 ```
 ![alt text](image.png)
+
+## OWL lib
+
+### first the file structure
+```
+-- module
+    --static
+        --src
+            --components
+                --each component
+```
+
+### then add them to the mainifest
+
+``` python 
+'assets' :{
+    'web.assets_backend' :[
+        'module_name/static/src/componentes/*/*.js',
+        'module_name/static/src/componentes/*/*.xml',
+        'module_name/static/src/componentes/*/*.scss'
+    ]
+}
+```
+
+### in JS you must import registry
+```js
+import {registry} from '@web/core/registry'
+```
+
+### important imports to run the code 
+
+```js
+const {Component, useState} =owl; 
+```
+
+### defining class
+``` js
+export class ClassName extends Component {
+    setup(){
+        this.state = useState({value:1})
+    }
+}
+
+registry.category('actions').add('moduel_name.action_testing_js', ClassName)
+```
+
+
