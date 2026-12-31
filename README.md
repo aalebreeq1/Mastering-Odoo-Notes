@@ -40,7 +40,17 @@
     - [Patching](#patching)
     - [Template Inheritance](#template-inheritance)
     - [Debugging](#debugging-owl)
-
+- [Odoo ORM](#odoo-orm)
+- [CRUD Operations](#crud-operations)
+- [Recordset Operations](#recordset-operations)
+- [Recordset Set Operations](#recordset-set-operations)
+- [Python Functions with Recordsets](#python-functions-with-recordsets)
+- [ORM Methods Comparison](#orm-methods-comparison)
+- [Common ORM Comparisons](#common-orm-comparisons)
+- [Odoo Environment](#odoo-environment)
+- [Context](#context)
+- [Environment Modification Methods](#environment-modification-methods)
+- [Environment Methods Comparison](#environment-methods-comparison)
 ## Data Types Available in odoo
 
 ### Char
@@ -1431,3 +1441,826 @@ After updating OWL files:
 2. Refresh the browser using Ctrl + Shift + R.
 3. Check the browser console.
 4. Make sure the JS and XML files are loaded.
+
+## Odoo ORM
+
+ORM stands for Object Relational Mapping.
+
+Its used to communicate with the database through Python
+without having to write SQL queries.
+
+### Recordset
+
+A recordset is a collection of zero, one or multiple
+records belonging to the same Odoo model.
+
+```python
+orders = self.env['sale.order'].search([])
+```
+
+### self
+
+self represents the current recordset.
+
+It can contain zero, one or multiple records.
+
+```python
+def action_confirm(self):
+    for record in self:
+        record.state = 'confirmed'
+```
+
+### id vs ids
+
+```python
+# Single record ID
+self.id
+
+# List of record IDs
+self.ids
+```
+
+Use id when dealing with a single record and ids when
+dealing with multiple records.
+
+### Empty Recordset
+
+```python
+records = self.env['sale.order']
+```
+
+Checking if a recordset contains records:
+
+```python
+if records:
+    print("Records found")
+```
+
+### ensure_one()
+
+Its used to ensure that self contains exactly one record.
+
+It raises a ValueError if self contains zero or multiple
+records.
+
+```python
+def action_open_record(self):
+    self.ensure_one()
+    return self.id
+```
+
+### exists()
+
+Its used to return records that actually exist.
+
+Return Type: Recordset
+
+```python
+records = self.env['sale.order'].browse([1, 2, 3]).exists()
+```
+
+## CRUD Operations
+
+CRUD stands for:
+1. Create
+2. Read
+3. Update
+4. Delete
+
+### create()
+
+Purpose: Create new records
+
+Return Type: Recordset
+
+Creating a single record:
+
+```python
+record = self.env['res.partner'].create({
+    'name': 'Abdulla',
+    'email': 'test@example.com'
+})
+```
+
+Creating multiple records:
+
+```python
+records = self.env['res.partner'].create([
+    {'name': 'Abdulla'},
+    {'name': 'Mohamed'},
+])
+```
+
+### read()
+
+Purpose: Retrieve field values from an existing recordset
+
+Return Type: List of dictionaries
+
+```python
+records = self.env['res.partner'].browse([1, 2])
+
+result = records.read(['name', 'email'])
+```
+
+### write()
+
+Purpose: Update existing records
+
+Return Type: Boolean
+
+```python
+records.write({
+    'name': 'Updated Name',
+})
+```
+
+Note: write() updates all records in the recordset.
+
+### unlink()
+
+Purpose: Delete records
+
+Return Type: Boolean
+
+```python
+records.unlink()
+```
+
+### browse()
+
+Purpose: Create a recordset using known record IDs
+
+Return Type: Recordset
+
+Single record:
+
+```python
+record = self.env['sale.order'].browse(10)
+```
+
+Multiple records:
+
+```python
+records = self.env['sale.order'].browse([10, 20, 30])
+```
+
+Note: browse() does not verify if the records exist
+when creating the recordset.
+
+### copy()
+
+Purpose: Duplicate an existing record
+
+Return Type: Recordset
+
+```python
+new_record = record.copy()
+```
+
+Duplicating a record and changing specific values:
+
+```python
+new_record = record.copy({
+    'name': 'New Record',
+})
+```
+
+## Recordset Operations
+
+### filtered()
+
+Purpose: Filter an existing recordset based on a condition
+
+Return Type: Recordset
+
+```python
+confirmed_orders = orders.filtered(
+    lambda record: record.state == 'sale'
+)
+```
+
+Filtering based on a field:
+
+```python
+active_records = records.filtered('active')
+```
+
+### filtered_domain()
+
+Its similar to filtered() but uses a domain instead
+of a lambda function.
+
+Return Type: Recordset
+
+```python
+confirmed_orders = orders.filtered_domain([
+    ('state', '=', 'sale')
+])
+```
+
+### mapped()
+
+Purpose: Retrieve specific field values from a recordset
+
+Return Type: List or Recordset
+
+Retrieving non-relational field values:
+
+```python
+names = orders.mapped('name')
+
+# Result: List of names
+```
+
+Retrieving relational field values:
+
+```python
+partners = orders.mapped('partner_id')
+
+# Result: Recordset of partners
+```
+
+Accessing nested field values:
+
+```python
+emails = orders.mapped('partner_id.email')
+```
+
+Using lambda:
+
+```python
+amounts = orders.mapped(
+    lambda record: record.amount_total
+)
+```
+
+### sorted()
+
+Purpose: Sort an existing recordset
+
+Return Type: Recordset
+
+```python
+sorted_orders = orders.sorted(
+    key='amount_total',
+    reverse=True
+)
+```
+
+Using lambda:
+
+```python
+sorted_orders = orders.sorted(
+    key=lambda record: record.amount_total
+)
+```
+
+### grouped()
+
+Purpose: Group an existing recordset based on a field or function
+
+Return Type: Dictionary containing recordsets
+
+```python
+grouped_orders = orders.grouped('state')
+```
+
+Accessing a specific group:
+
+```python
+draft_orders = grouped_orders.get('draft')
+```
+
+## Recordset Set Operations
+
+Set operations are used to combine or compare recordsets
+belonging to the same model.
+
+```python
+records1 = self.env['sale.order'].browse([1, 2, 3])
+records2 = self.env['sale.order'].browse([3, 4, 5])
+```
+
+### Union (|)
+
+Combine two recordsets without duplicates.
+
+```python
+result = records1 | records2
+
+# IDs: [1, 2, 3, 4, 5]
+```
+
+### Intersection (&)
+
+Return records that exist in both recordsets.
+
+```python
+result = records1 & records2
+
+# IDs: [3]
+```
+
+### Difference (-)
+
+Return records from the first recordset that do not
+exist in the second recordset.
+
+```python
+result = records1 - records2
+
+# IDs: [1, 2]
+```
+
+### Membership (in)
+
+Check if a single record belongs to a recordset.
+
+```python
+record = self.env['sale.order'].browse(1)
+
+if record in records1:
+    print("Record found")
+```
+
+## Python Functions with Recordsets
+
+### len()
+
+Return the number of records.
+
+```python
+count = len(records)
+```
+
+### sum()
+
+Return the sum of numeric values.
+
+```python
+total = sum(orders.mapped('amount_total'))
+```
+
+### any()
+
+Return True if at least one record meets the condition.
+
+```python
+has_confirmed = any(
+    record.state == 'sale' for record in orders
+)
+```
+
+### all()
+
+Return True if all records meet the condition.
+It also returns True for an empty recordset.
+
+```python
+all_confirmed = all(
+    record.state == 'sale' for record in orders
+)
+```
+
+## ORM Methods Comparison
+
+| Method | Purpose | Return Type |
+|---|---|---|
+| create() | Create records | Recordset |
+| read() | Retrieve field values | List of dictionaries |
+| write() | Update records | Boolean |
+| unlink() | Delete records | Boolean |
+| copy() | Duplicate records | Recordset |
+| browse() | Access records using IDs | Recordset |
+| exists() | Return existing records | Recordset |
+| search() | Find records using a domain | Recordset |
+| search_count() | Count matching records | Integer |
+| search_read() | Search and retrieve field values | List of dictionaries |
+| search_fetch() | Search and preload field values | Recordset |
+| filtered() | Filter a recordset | Recordset |
+| filtered_domain() | Filter using a domain | Recordset |
+| mapped() | Extract field values | List or Recordset |
+| sorted() | Sort a recordset | Recordset |
+| grouped() | Group a recordset | Dictionary |
+| ensure_one() | Ensure a single record | Recordset |
+
+## Common ORM Comparisons
+
+### search() vs browse()
+
+| search() | browse() |
+|---|---|
+| Uses a domain | Uses record IDs |
+| Finds matching records | Accesses known IDs |
+| Executes a database search | Creates a recordset |
+
+### search() vs filtered()
+
+| search() | filtered() |
+|---|---|
+| Searches the model | Filters an existing recordset |
+| Uses a domain | Uses a function, field or domain |
+| Suitable for retrieving records | Suitable when records are already retrieved |
+
+### browse() vs exists()
+
+| browse() | exists() |
+|---|---|
+| Creates a recordset from IDs | Filters out missing records |
+| Does not verify existence immediately | Checks record existence |
+
+### filtered() vs mapped()
+
+| filtered() | mapped() |
+|---|---|
+| Selects records | Extracts values |
+| Returns a recordset | Returns a list or recordset |
+
+## Odoo Environment
+
+The environment contains information about the current
+execution of Odoo.
+
+Its used to access models, users, companies, context
+and the database cursor.
+
+### env
+
+Accessing the environment:
+
+```python
+self.env
+```
+
+Accessing another model:
+
+```python
+self.env['sale.order']
+```
+
+### env.user
+
+Returns the current user as a res.users recordset.
+
+```python
+user = self.env.user
+
+user.name
+user.email
+user.company_id
+```
+
+### env.uid
+
+Returns the current user ID.
+
+```python
+user_id = self.env.uid
+```
+
+### env.company
+
+Returns the current active company as a recordset.
+
+```python
+company = self.env.company
+```
+
+### env.companies
+
+Returns the companies currently enabled in the environment.
+
+```python
+companies = self.env.companies
+```
+
+### env.context
+
+Returns the context containing information related to
+the current execution.
+
+```python
+context = self.env.context
+```
+
+### env.ref()
+
+Its used to retrieve a record using its external ID.
+
+```python
+group = self.env.ref('base.group_user')
+```
+
+Avoid raising an exception if the external ID does not exist:
+
+```python
+record = self.env.ref(
+    'module_name.record_id',
+    raise_if_not_found=False
+)
+```
+
+### env.cr
+
+Returns the current database cursor.
+
+Its used to execute SQL queries directly.
+
+```python
+self.env.cr.execute(
+    "SELECT id FROM res_partner WHERE id = %s",
+    (10,)
+)
+
+result = self.env.cr.fetchall()
+```
+
+Note: Direct SQL does not automatically apply ORM access
+rights and record rules.
+
+### Environment Summary
+
+| Attribute / Method | Purpose | Return Type |
+|---|---|---|
+| env['model'] | Access a model | Recordset |
+| env.user | Current user | Recordset |
+| env.uid | Current user ID | Integer |
+| env.company | Current company | Recordset |
+| env.companies | Enabled companies | Recordset |
+| env.context | Execution context | Mapping |
+| env.ref() | Retrieve using external ID | Recordset |
+| env.cr | Database cursor | Cursor |
+| env.lang | Current language code | String |
+| env.su | Superuser mode | Boolean |
+
+## Context
+
+Context is used to pass additional information between
+methods, models, views and actions without storing it
+in the database.
+
+### Accessing Context Values
+
+```python
+value = self.env.context.get('key')
+```
+
+With a default value:
+
+```python
+value = self.env.context.get('key', False)
+```
+
+### with_context()
+
+Its used to extend or change the context of a recordset.
+
+```python
+records = self.with_context(custom_key=True)
+```
+
+The original recordset context remains unchanged.
+
+### Passing Multiple Context Values
+
+```python
+records = self.with_context(
+    custom_key=True,
+    lang='en_US',
+    active_test=False,
+)
+```
+
+### Passing Context Between Methods
+
+```python
+def action_confirm(self):
+    self.with_context(
+        from_confirmation=True
+    )._process_record()
+
+def _process_record(self):
+    if self.env.context.get('from_confirmation'):
+        print("Called from confirmation")
+```
+
+### Replacing Context
+
+Passing an empty dictionary removes the existing
+context values from the returned recordset.
+
+```python
+records = self.with_context({})
+```
+
+### Common Context Keys
+
+#### active_test
+
+By default, many Odoo models exclude archived records
+from search results.
+
+Setting active_test to False includes archived records.
+
+```python
+records = self.env['res.partner'].with_context(
+    active_test=False
+).search([])
+```
+
+Note: This does not bypass access rights or record rules.
+
+#### lang
+
+Its used to change the language used by the ORM.
+
+```python
+record = self.with_context(lang='ar_001')
+```
+
+#### tz
+
+Its used to pass timezone information.
+
+```python
+record = self.with_context(tz='Asia/Bahrain')
+```
+
+#### default_
+
+Its used to set default field values when creating records
+if those values are not explicitly provided.
+
+```python
+record = self.env['res.partner'].with_context(
+    default_name='Abdulla'
+).create({})
+```
+
+Using context in XML:
+
+```xml
+<field name="partner_id"
+       context="{'default_is_company': True}"/>
+```
+
+The field name must be added after default_.
+
+#### tracking_disable
+
+Its used to disable mail.thread features when creating
+or updating records.
+
+```python
+record.with_context(
+    tracking_disable=True
+).write({
+    'name': 'Updated Name'
+})
+```
+
+#### mail_notrack
+
+Its used to disable field change tracking.
+
+```python
+record.with_context(
+    mail_notrack=True
+).write({
+    'name': 'Updated Name'
+})
+```
+
+#### active_id
+
+Returns the ID of the active record when provided
+by an action or wizard.
+
+```python
+active_id = self.env.context.get('active_id')
+```
+
+#### active_ids
+
+Returns the IDs of selected records.
+
+```python
+active_ids = self.env.context.get('active_ids', [])
+```
+
+#### active_model
+
+Returns the technical name of the active model.
+
+```python
+active_model = self.env.context.get('active_model')
+```
+
+Example of accessing selected records from a wizard:
+
+```python
+model = self.env.context.get('active_model')
+ids = self.env.context.get('active_ids', [])
+
+records = self.env[model].browse(ids)
+```
+
+Note: active_id, active_ids and active_model are not
+available in every context.
+
+### Common Context Keys Summary
+
+| Key | Purpose |
+|---|---|
+| active_test | Control filtering of archived records |
+| lang | Change language |
+| tz | Set timezone |
+| default_field_name | Set a default field value |
+| tracking_disable | Disable mail.thread features |
+| mail_notrack | Disable field tracking |
+| active_id | Active record ID |
+| active_ids | Selected record IDs |
+| active_model | Active model name |
+| allowed_company_ids | Companies enabled in the environment |
+
+## Environment Modification Methods
+
+### sudo()
+
+Its used to execute operations in superuser mode,
+bypassing access rights and record rules.
+
+```python
+records = self.env['sale.order'].sudo().search([])
+```
+
+Note: sudo() does not change the current user ID.
+
+It should only be used when required because it can
+bypass company restrictions and expose restricted records.
+
+### with_user()
+
+Its used to execute an operation as another user
+with that user's permissions.
+
+```python
+user = self.env['res.users'].browse(10)
+
+records = self.with_user(user)
+```
+
+### with_company()
+
+Its used to change the current company of a recordset.
+
+```python
+company = self.env['res.company'].browse(2)
+
+records = self.with_company(company)
+```
+
+Example of retrieving a company-dependent field:
+
+```python
+cost = product.with_company(company).standard_price
+```
+
+Note: with_company() changes the active company but
+does not automatically restrict all searches to that company.
+
+### with_env()
+
+Its used to attach a recordset to another environment.
+
+```python
+records = self.with_env(other_env)
+```
+
+### Chaining Environment Methods
+
+Multiple environment methods can be used together.
+
+```python
+records = self.env['sale.order'].with_user(
+    user
+).with_company(
+    company
+).with_context(
+    active_test=False
+).search([])
+```
+
+## Environment Methods Comparison
+
+| Method | Purpose |
+|---|---|
+| with_context() | Modify execution context |
+| sudo() | Bypass access rights and record rules |
+| with_user() | Change the execution user |
+| with_company() | Change the active company |
+| with_env() | Replace the environment |
+
+Note: These methods return a recordset with a modified
+environment. They do not modify the original recordset.
