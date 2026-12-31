@@ -2264,3 +2264,468 @@ records = self.env['sale.order'].with_user(
 
 Note: These methods return a recordset with a modified
 environment. They do not modify the original recordset.
+
+## Model Types
+
+There are three main model types in Odoo.
+
+### models.Model
+
+Its used to create normal models where records are
+stored permanently in the database.
+
+```python
+from odoo import models, fields
+
+class Ticket(models.Model):
+    _name = 'ticket.ticket'
+    _description = 'Ticket'
+
+    name = fields.Char()
+```
+
+### models.TransientModel
+
+Its used to create temporary records that are
+automatically cleaned by Odoo.
+
+Its mainly used for wizards.
+
+```python
+class TicketWizard(models.TransientModel):
+    _name = 'ticket.wizard'
+    _description = 'Ticket Wizard'
+
+    reason = fields.Text()
+```
+
+### models.AbstractModel
+
+Its used to define reusable fields and methods
+without creating a database table by default.
+
+```python
+class TicketMixin(models.AbstractModel):
+    _name = 'ticket.mixin'
+    _description = 'Ticket Mixin'
+
+    reference = fields.Char()
+
+    def get_reference(self):
+        self.ensure_one()
+        return self.reference
+```
+
+### Model Types Comparison
+
+| Model Type | Database Table | Purpose |
+|---|---|---|
+| Model | Yes | Permanent records |
+| TransientModel | Yes | Temporary records and wizards |
+| AbstractModel | No by default | Reusable logic and mixins |
+
+## Model Attributes
+
+| Attribute | Purpose |
+|---|---|
+| _name | Technical name of the model |
+| _description | Description of the model |
+| _inherit | Inherit an existing model |
+| _inherits | Delegation inheritance |
+| _rec_name | Field used to identify records by name |
+| _order | Default order of records |
+| _table | Database table name |
+| _auto | Automatically create a database table |
+| _log_access | Enable automatic access log fields |
+
+Example:
+
+```python
+class Ticket(models.Model):
+    _name = 'ticket.ticket'
+    _description = 'Ticket'
+    _rec_name = 'reference'
+    _order = 'id desc'
+
+    reference = fields.Char()
+```
+
+### Automatic Fields
+
+Odoo automatically provides the following fields
+on regular models:
+
+| Field | Purpose |
+|---|---|
+| id | Record ID |
+| create_uid | User who created the record |
+| create_date | Record creation date |
+| write_uid | User who last updated the record |
+| write_date | Last update date |
+| display_name | Display name of the record |
+
+The access log fields depend on _log_access.
+
+## Model Inheritance
+
+There are three types of model inheritance in Odoo.
+
+### 1. Extension Inheritance
+
+Its used to extend an existing model without
+creating a new model.
+
+```python
+class SaleOrder(models.Model):
+    _inherit = 'sale.order'
+
+    external_reference = fields.Char()
+```
+
+The original sale.order model will contain the new field.
+
+### 2. Classical Inheritance
+
+Its used to create a new model based on an existing model.
+
+The new model inherits its fields and methods.
+
+```python
+class SpecialTicket(models.Model):
+    _name = 'special.ticket'
+    _inherit = 'ticket.ticket'
+    _description = 'Special Ticket'
+
+    special_reference = fields.Char()
+```
+
+The original model remains separate from the new model.
+
+### 3. Delegation Inheritance
+
+Its used to access fields from another model through
+a Many2one relationship.
+
+```python
+class CustomEmployee(models.Model):
+    _name = 'custom.employee'
+    _description = 'Custom Employee'
+
+    _inherits = {
+        'res.partner': 'partner_id',
+    }
+
+    partner_id = fields.Many2one(
+        'res.partner',
+        required=True,
+        ondelete='cascade'
+    )
+```
+
+Accessing inherited fields:
+
+```python
+employee.name
+employee.email
+```
+
+Note: Delegation inheritance inherits fields but
+does not inherit methods.
+
+### Inheritance Comparison
+
+| Attribute | New Model | Inherits Fields | Inherits Methods |
+|---|---|---|---|
+| _inherit | No | Yes | Yes |
+| _name + _inherit | Yes | Yes | Yes |
+| _inherits | Yes | Yes | No |
+
+### Multiple Inheritance
+
+Its used to inherit multiple models or mixins.
+
+```python
+class Ticket(models.Model):
+    _name = 'ticket.ticket'
+    _description = 'Ticket'
+
+    _inherit = [
+        'mail.thread',
+        'mail.activity.mixin',
+        'ticket.mixin',
+    ]
+```
+
+### Overriding Existing Fields
+
+Its possible to modify the attributes of an existing
+field without redefining all its attributes.
+
+```python
+class SaleOrder(models.Model):
+    _inherit = 'sale.order'
+
+    client_order_ref = fields.Char(required=True)
+```
+
+### Extending a Selection Field
+
+selection_add is used to add new selection values
+without replacing the original values.
+
+```python
+state = fields.Selection(
+    selection_add=[
+        ('waiting', 'Waiting'),
+    ],
+    ondelete={
+        'waiting': 'set default',
+    }
+)
+```
+
+Note: set default requires a valid default value for
+the field.
+
+## Method Overriding
+
+Method overriding is used to modify the behavior of
+an existing method.
+
+### super()
+
+Its used to call the next implementation of a method
+in the inheritance chain.
+
+```python
+def action_confirm(self):
+    result = super().action_confirm()
+
+    # Custom business logic
+
+    return result
+```
+
+### Before vs After super()
+
+Business logic before super():
+
+```python
+def action_confirm(self):
+    # Validation before confirmation
+
+    return super().action_confirm()
+```
+
+Business logic after super():
+
+```python
+def action_confirm(self):
+    result = super().action_confirm()
+
+    # Execute logic after confirmation
+
+    return result
+```
+
+| Position | Purpose |
+|---|---|
+| Before super() | Validation or modifying input values |
+| After super() | Processing the result or performing additional operations |
+
+## Overriding CRUD Methods
+
+### Overriding create()
+
+Its used to execute custom logic when creating records.
+
+In Odoo its recommended to support the creation
+of multiple records.
+
+```python
+@api.model_create_multi
+def create(self, vals_list):
+    for vals in vals_list:
+        vals.setdefault('user_id', self.env.uid)
+
+    records = super().create(vals_list)
+
+    return records
+```
+
+#### vals_list
+
+A list of dictionaries containing values that will
+be used to create records.
+
+```python
+vals_list = [
+    {'name': 'Ticket 1'},
+    {'name': 'Ticket 2'},
+]
+```
+
+Return Type: Recordset
+
+### Overriding write()
+
+Its used to execute custom logic when updating records.
+
+```python
+def write(self, vals):
+    if vals.get('state') == 'resolved':
+        vals.setdefault(
+            'end_date',
+            fields.Date.context_today(self)
+        )
+
+    result = super().write(vals)
+
+    return result
+```
+
+#### vals
+
+A dictionary containing the fields being updated.
+
+```python
+vals = {
+    'state': 'resolved',
+    'name': 'Updated Ticket',
+}
+```
+
+Note: vals contains only the values passed to write(),
+not all the fields of the record.
+
+Return Type: Boolean
+
+### Overriding unlink()
+
+Its used to execute additional logic when deleting records.
+
+```python
+def unlink(self):
+    # Custom logic before deleting records
+
+    return super().unlink()
+```
+
+Return Type: Boolean
+
+### Restricting Record Deletion
+
+@api.ondelete is recommended for business rules
+that prevent records from being deleted.
+
+```python
+from odoo.exceptions import UserError
+
+@api.ondelete(at_uninstall=False)
+def _unlink_except_draft(self):
+    for record in self:
+        if record.state != 'draft':
+            raise UserError(
+                "Only draft records can be deleted."
+            )
+```
+
+at_uninstall=False means the validation will not
+run during module uninstallation.
+
+### unlink() vs @api.ondelete
+
+| unlink() | @api.ondelete |
+|---|---|
+| Override the deletion operation | Add deletion validation |
+| Requires calling super() | Does not require super() |
+| Can interfere with module uninstallation | Can skip validation during uninstallation |
+
+## Common Mistakes in Method Overriding
+
+### Missing Return Statement
+
+Incorrect:
+
+```python
+def write(self, vals):
+    super().write(vals)
+```
+
+Correct:
+
+```python
+def write(self, vals):
+    return super().write(vals)
+```
+
+### Calling super() Inside a Loop
+
+Incorrect:
+
+```python
+def action_confirm(self):
+    for record in self:
+        super().action_confirm()
+```
+
+Correct:
+
+```python
+def action_confirm(self):
+    for record in self:
+        # Validate each record
+        pass
+
+    return super().action_confirm()
+```
+
+### Recursive Method Call
+
+Incorrect:
+
+```python
+def write(self, vals):
+    self.write(vals)
+```
+
+This will keep calling the same method.
+
+Correct:
+
+```python
+def write(self, vals):
+    return super().write(vals)
+```
+
+### Accessing Missing Dictionary Keys
+
+Incorrect:
+
+```python
+if vals['state'] == 'resolved':
+    pass
+```
+
+Correct:
+
+```python
+if vals.get('state') == 'resolved':
+    pass
+```
+
+### CRUD Overriding Summary
+
+| Method | Input | Return Type |
+|---|---|---|
+| create() | List of dictionaries | Recordset |
+| write() | Dictionary | Boolean |
+| unlink() | None | Boolean |
+
+Important:
+1. Always support multiple records when possible.
+2. Call super() to preserve existing functionality.
+3. Return the expected data type.
+4. Do not assume that all fields are available in vals.
+5. Avoid unnecessary calls to ensure_one().
+6. Add the inherited model's module to depends in the manifest.
