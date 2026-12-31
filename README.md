@@ -1,27 +1,46 @@
 # Mastering Odoo Development Course Note 
 
-## odoo Roaadmap
+## Table of Contents
 
-### Python
-### Odoo Framework
-### ORM Methods and Decorators
+- [Odoo Roadmap](#odoo-roaadmap)
+- [Creating Module Using CLI](#creating-module-using-cli)
+- [Data Types](#data-types-available-in-odoo)
+- [Relational Fields](#relational-fields)
+- [Python Fields Attribute](#python-fields-attribute)
+- [Odoo Security](#odoo-security)
+- [Menus](#menus)
+- [Views](#views)
+- [Onchange](#onchange)
+- [Computed Fields](#computed-fields)
+- [Constraints](#constraints)
+- [Search Functions](#search-function)
+- [Extending Model](#extending-model)
+- [XPath](#xpath)
+- [QWeb Reports](#qweb-reports)
+- [Basic Report Template](#basic-report-template)
+- [Data Type Conversion](#data-type-conversion-functions)
+- [Accessing Data Type Values](#accessing-different-data-type-values)
+- [URLs Functions](#urls-functions)
+- [OWL](#owl-lib)
+    - [File Structure](#file-structure)
+    - [Manifest](#manifest)
+    - [Imports](#important-imports)
+    - [Component](#defining-a-component)
+    - [State](#usestate)
+    - [XML Template](#xml-template)
+    - [Template Directives](#template-directives)
+    - [Lifecycle Hooks](#lifecycle-hooks)
+    - [Props](#props)
+    - [Services](#services)
+    - [ORM Service](#orm-service)
+    - [RPC](#rpc)
+    - [Registry](#registry)
+    - [Client Action](#client-action)
+    - [Custom Field Widget](#custom-field-widget)
+    - [Patching](#patching)
+    - [Template Inheritance](#template-inheritance)
+    - [Debugging](#debugging-owl)
 
-## creating module using CLI
-scaffold is used to create new module tempalte
-it create:
-```plain
-__manifest__.py
-__init__.py
-models/__init__.py, models.py
-views/templates.xml, views.xml
-security/ ir.model.access.csv
-controllers/ __init__.py
-demo/
-```
-command:
-```shell
-python <odoo bin path> scaffold <module_name> <destination_path>
-```
 ## Data Types Available in odoo
 
 ### Char
@@ -634,47 +653,781 @@ parsed_url = urlsplit(url)
 
 ## OWL lib
 
-### first the file structure
-```
--- module
-    --static
-        --src
-            --components
-                --each component
+OWL stands for Odoo Web Library.
+Its a JavaScript framework used to develop dynamic user interfaces in Odoo.
+
+An OWL component normally consists of:
+1. JS: handles the logic
+2. XML: handles the structure of the UI
+3. SCSS: handles the styling
+
+### File Structure
+
+```plain
+module_name/
+    static/
+        src/
+            components/
+                counter/
+                    counter.js
+                    counter.xml
+                    counter.scss
+    views/
+        counter_views.xml
+    __manifest__.py
 ```
 
-### then add them to the mainifest
+### Manifest
 
-``` python 
-'assets' :{
-    'web.assets_backend' :[
-        'module_name/static/src/componentes/*/*.js',
-        'module_name/static/src/componentes/*/*.xml',
-        'module_name/static/src/componentes/*/*.scss'
-    ]
+Add the static files to assets in the manifest.
+
+```python
+'depends': ['web'],
+
+'data': [
+    'views/counter_views.xml',
+],
+
+'assets': {
+    'web.assets_backend': [
+        'module_name/static/src/components/*/*.js',
+        'module_name/static/src/components/*/*.xml',
+        'module_name/static/src/components/*/*.scss',
+    ],
+},
+```
+
+Common asset bundles:
+
+| Bundle | Purpose |
+|---|---|
+| web.assets_backend | Odoo backend UI |
+| web.assets_frontend | Website UI |
+
+### Important Imports
+
+```js
+import { Component, useState } from "@odoo/owl";
+import { registry } from "@web/core/registry";
+import { useService } from "@web/core/utils/hooks";
+```
+
+| Import | Purpose |
+|---|---|
+| Component | Create an OWL component |
+| useState | Manage reactive data |
+| registry | Register components and widgets |
+| useService | Access Odoo services |
+
+### Defining a Component
+
+```js
+/** @odoo-module **/
+
+import { Component, useState } from "@odoo/owl";
+
+export class Counter extends Component {
+    static template = "module_name.Counter";
+
+    setup() {
+        this.state = useState({ value: 0 });
+    }
+
+    increment() {
+        this.state.value++;
+    }
 }
 ```
 
-### in JS you must import registry
+#### setup()
+
+Its used to initialize the component, define state, access services and register hooks.
+
+Its recommended to use setup() instead of overriding the constructor in OWL components.
+
+#### static template
+
+Its used to connect the JS component with its XML template.
+
 ```js
-import {registry} from '@web/core/registry'
+static template = "module_name.Counter";
 ```
 
-### important imports to run the code 
+The name must match t-name in the XML file.
+
+### useState
+
+Its used to store reactive data.
+
+When a value in the state used by the template changes, OWL updates the UI automatically.
 
 ```js
-const {Component, useState} =owl; 
+setup() {
+    this.state = useState({
+        count: 0,
+        name: "",
+        records: [],
+        loading: false,
+    });
+}
 ```
 
-### defining class
-``` js
-export class ClassName extends Component {
-    setup(){
-        this.state = useState({value:1})
+Accessing a value:
+
+```js
+this.state.count
+```
+
+Updating a value:
+
+```js
+this.state.count = 10;
+```
+
+Adding an item to an array:
+
+```js
+this.state.records.push({
+    id: 1,
+    name: "Testing",
+});
+```
+
+### XML Template
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="module_name.Counter">
+        <div>
+            <h1>Counter</h1>
+
+            <span t-esc="state.value"/>
+
+            <button class="btn btn-primary"
+                    t-on-click="increment">
+                Increase
+            </button>
+        </div>
+    </t>
+</templates>
+```
+
+### Template Directives
+
+#### t-esc
+
+Its used to display a value as escaped text.
+
+```xml
+<span t-esc="state.name"/>
+```
+
+#### t-if
+
+Display an element based on a condition.
+
+```xml
+<div t-if="state.loading">
+    Loading...
+</div>
+```
+
+#### t-elif and t-else
+
+```xml
+<span t-if="state.count > 0">Positive</span>
+<span t-elif="state.count === 0">Zero</span>
+<span t-else="">Negative</span>
+```
+
+#### t-foreach
+
+Its used to loop through an array.
+
+```xml
+<t t-foreach="state.records" t-as="record" t-key="record.id">
+    <div>
+        <span t-esc="record.name"/>
+    </div>
+</t>
+```
+
+t-key is used to uniquely identify each item in the loop.
+
+#### t-on-click
+
+Its used to call a JS function when clicking on an element.
+
+```xml
+<button t-on-click="increment">
+    Increase
+</button>
+```
+
+Passing a value to a function:
+
+```xml
+<button t-on-click="() => this.openRecord(record.id)">
+    Open
+</button>
+```
+
+#### t-model
+
+Its used to bind an input value with the state.
+
+```xml
+<input type="text" t-model="state.name"/>
+```
+
+Any changes to the input will update state.name.
+
+#### t-att
+
+Its used to set an attribute dynamically.
+
+```xml
+<button t-att-disabled="state.loading">
+    Confirm
+</button>
+```
+
+#### t-att-class
+
+Its used to set a class based on a condition.
+
+```xml
+<span t-att-class="{'text-success': state.count > 0}">
+    Count
+</span>
+```
+
+#### t-set
+
+Its used to declare a variable inside the template.
+
+```xml
+<t t-set="total" t-value="state.count * 2"/>
+<span t-esc="total"/>
+```
+
+#### t-call
+
+Its used to render another template.
+
+```xml
+<t t-call="module_name.OtherTemplate"/>
+```
+
+### Lifecycle Hooks
+
+Lifecycle hooks are functions that execute at different stages of the component lifecycle.
+
+```js
+import {
+    Component,
+    onWillStart,
+    onMounted,
+    onWillUnmount,
+    onWillDestroy,
+    onWillUpdateProps,
+    onPatched,
+} from "@odoo/owl";
+```
+
+| Hook | When it executes |
+|---|---|
+| setup() | When the component is initialized |
+| onWillStart | Before the first rendering |
+| onMounted | After the component is added to the DOM |
+| onWillUpdateProps | Before receiving updated props |
+| onPatched | After updating the DOM |
+| onWillUnmount | Before removing the component from the DOM |
+| onWillDestroy | Before the component is destroyed |
+
+Example:
+
+```js
+setup() {
+    onWillStart(async () => {
+        await this.loadData();
+    });
+
+    onMounted(() => {
+        console.log("Component mounted");
+    });
+}
+```
+
+onWillStart is normally used to retrieve data before displaying the component.
+
+### Props
+
+Props are used to pass data from a parent component to a child component.
+
+#### Child Component
+
+```js
+export class ChildComponent extends Component {
+    static template = "module_name.ChildComponent";
+
+    static props = {
+        name: String,
+        count: Number,
+    };
+}
+```
+
+Child XML:
+
+```xml
+<t t-name="module_name.ChildComponent">
+    <div>
+        <span t-esc="props.name"/>
+        <span t-esc="props.count"/>
+    </div>
+</t>
+```
+
+#### Parent Component
+
+Register the child component in the parent.
+
+```js
+static components = { ChildComponent };
+```
+
+Parent XML:
+
+```xml
+<ChildComponent
+    name="state.name"
+    count="state.count"
+/>
+```
+
+#### State vs Props
+
+| State | Props |
+|---|---|
+| Data owned by the component | Data received from another component |
+| Can be updated by the component | Should not be modified by the child |
+| Defined using useState | Defined using static props |
+
+### Services
+
+Services provide reusable functionality that can be accessed from OWL components.
+
+```js
+import { useService } from "@web/core/utils/hooks";
+
+setup() {
+    this.orm = useService("orm");
+    this.action = useService("action");
+    this.notification = useService("notification");
+    this.dialog = useService("dialog");
+}
+```
+
+| Service | Purpose |
+|---|---|
+| orm | Interact with Odoo models |
+| action | Execute Odoo actions |
+| notification | Display notifications |
+| dialog | Open dialog boxes |
+
+#### Notification Service
+
+```js
+this.notification.add("Record created successfully", {
+    type: "success",
+});
+```
+
+Notification types:
+1. success
+2. danger
+3. warning
+4. info
+
+#### Action Service
+
+Its used to open records, views and execute actions.
+
+```js
+this.action.doAction({
+    type: "ir.actions.act_window",
+    name: "Contacts",
+    res_model: "res.partner",
+    views: [[false, "list"], [false, "form"]],
+    target: "current",
+});
+```
+
+Opening a specific record:
+
+```js
+this.action.doAction({
+    type: "ir.actions.act_window",
+    res_model: "res.partner",
+    res_id: 10,
+    views: [[false, "form"]],
+    target: "current",
+});
+```
+
+### ORM Service
+
+Its used to access Odoo models from JavaScript.
+
+```js
+setup() {
+    this.orm = useService("orm");
+}
+```
+
+#### search()
+
+Return Type: Array of record IDs
+
+```js
+const ids = await this.orm.search(
+    "res.partner",
+    [["active", "=", true]]
+);
+```
+
+#### searchRead()
+
+Return Type: Array of objects containing field values
+
+```js
+const records = await this.orm.searchRead(
+    "res.partner",
+    [["active", "=", true]],
+    ["name", "email"],
+    { limit: 10 }
+);
+```
+
+#### searchCount()
+
+Return Type: Integer
+
+```js
+const count = await this.orm.searchCount(
+    "res.partner",
+    [["active", "=", true]]
+);
+```
+
+#### read()
+
+Retrieve specific fields from records using their IDs.
+
+```js
+const records = await this.orm.read(
+    "res.partner",
+    [10, 20],
+    ["name", "email"]
+);
+```
+
+#### create()
+
+Return Type: Array of created record IDs
+
+```js
+const ids = await this.orm.create(
+    "res.partner",
+    [{ name: "Testing" }]
+);
+```
+
+#### write()
+
+Update existing records.
+
+```js
+await this.orm.write(
+    "res.partner",
+    [10],
+    { name: "Updated Name" }
+);
+```
+
+#### unlink()
+
+Delete records.
+
+```js
+await this.orm.unlink(
+    "res.partner",
+    [10]
+);
+```
+
+#### call()
+
+Its used to call a Python model method from JS.
+
+```js
+await this.orm.call(
+    "sale.order",
+    "action_confirm",
+    [[10]]
+);
+```
+
+The parameters are:
+1. Model name
+2. Method name
+3. Positional arguments
+4. Keyword arguments (optional)
+
+Note: Private Python methods starting with _ cannot
+be called directly through ORM RPC.
+
+#### Loading Data into State
+
+```js
+setup() {
+    this.orm = useService("orm");
+
+    this.state = useState({
+        records: [],
+    });
+
+    onWillStart(async () => {
+        await this.loadData();
+    });
+}
+
+async loadData() {
+    this.state.records = await this.orm.searchRead(
+        "res.partner",
+        [],
+        ["name", "email"],
+        { limit: 10 }
+    );
+}
+```
+
+### RPC
+
+Its used to communicate with Odoo controller routes.
+
+In Odoo 19:
+
+```js
+import { rpc } from "@web/core/network/rpc";
+
+const result = await rpc("/my_module/get_data", {
+    record_id: 10,
+});
+```
+
+#### ORM vs RPC
+
+| ORM | RPC |
+|---|---|
+| Communicate with Python model methods | Communicate with controller routes |
+| Requires model name | Requires route URL |
+| orm.call() | rpc() |
+
+Note: Access rights and record rules must be checked
+on the server side, not only in the OWL component.
+
+### Registry
+
+Its used to register items so they can be accessed by the Odoo web client.
+
+```js
+import { registry } from "@web/core/registry";
+```
+
+Common registry categories:
+
+| Category | Purpose |
+|---|---|
+| actions | Client actions |
+| fields | Custom field widgets |
+| views | Custom views |
+| services | Custom services |
+| systray | Systray components |
+| user_menuitems | User menu items |
+
+Example:
+
+```js
+registry.category("actions").add(
+    "module_name.counter_action",
+    Counter
+);
+```
+
+### Client Action
+
+Its used to open an OWL component as a page inside Odoo.
+
+#### Step 1: Register the component in JS
+
+```js
+registry.category("actions").add(
+    "module_name.counter_action",
+    Counter
+);
+```
+
+#### Step 2: Create the XML action
+
+In views/counter_views.xml:
+
+```xml
+<odoo>
+    <record id="action_counter" model="ir.actions.client">
+        <field name="name">Counter</field>
+        <field name="tag">module_name.counter_action</field>
+    </record>
+
+    <menuitem id="menu_counter"
+              name="Counter"
+              action="action_counter"/>
+</odoo>
+```
+
+Note: The tag in ir.actions.client must match the
+key registered in JS.
+
+### Custom Field Widget
+
+Its used to change how a field is displayed or handled
+inside an Odoo view.
+
+#### JS
+
+```js
+import { Component } from "@odoo/owl";
+import { registry } from "@web/core/registry";
+import { standardFieldProps } from
+    "@web/views/fields/standard_field_props";
+
+export class CustomCharField extends Component {
+    static template = "module_name.CustomCharField";
+
+    static props = {
+        ...standardFieldProps,
+    };
+
+    get value() {
+        return this.props.record.data[this.props.name];
+    }
+
+    onChange(event) {
+        this.props.record.update({
+            [this.props.name]: event.target.value,
+        });
     }
 }
 
-registry.category('actions').add('moduel_name.action_testing_js', ClassName)
+registry.category("fields").add("custom_char", {
+    component: CustomCharField,
+    supportedTypes: ["char"],
+});
 ```
 
+#### XML Template
 
+```xml
+<templates xml:space="preserve">
+    <t t-name="module_name.CustomCharField">
+        <span t-if="props.readonly" t-esc="value"/>
+
+        <input t-else=""
+               class="o_input"
+               t-att-value="value || ''"
+               t-on-change="onChange"/>
+    </t>
+</templates>
+```
+
+#### Using the Widget in a View
+
+```xml
+<field name="name" widget="custom_char"/>
+```
+
+### Patching
+
+Its used to extend or modify existing JS components
+without modifying the original source code.
+
+Its similar to overriding methods in Python inheritance.
+
+```js
+import { patch } from "@web/core/utils/patch";
+import { FormController } from
+    "@web/views/form/form_controller";
+
+patch(FormController.prototype, {
+    setup() {
+        super.setup(...arguments);
+
+        console.log("Form controller patched");
+    },
+});
+```
+
+- Use .prototype to patch instance methods.
+- Use super to execute the original method.
+- A patch can affect all instances of the original component.
+
+### Template Inheritance
+
+Its used to extend an existing OWL XML template
+using XPath.
+
+There are two inheritance modes:
+1. extension: Modify the existing template.
+2. primary: Create a new template based on an existing one.
+
+```xml
+<templates xml:space="preserve">
+    <t t-name="module_name.ExtendedCounter"
+       t-inherit="other_module.Counter"
+       t-inherit-mode="extension">
+
+        <xpath expr="//button" position="after">
+            <span>Additional Content</span>
+        </xpath>
+
+    </t>
+</templates>
+```
+
+### Debugging OWL
+
+Enable assets debug mode:
+
+```plain
+http://localhost:8069/odoo?debug=assets
+```
+
+Use the browser developer tools (F12) to check the console.
+
+Common errors:
+
+| Error | Possible Reason |
+|---|---|
+| Missing template | Wrong template name or XML not loaded |
+| OwlError | Error in the component or template |
+| KeyNotFoundError | Component not registered in the required registry |
+| Missing dependencies | Wrong import or required assets not loaded |
+| RPC_ERROR | Error occurred on the Odoo server |
+
+After updating OWL files:
+1. Upgrade the module if the manifest or action changed.
+2. Refresh the browser using Ctrl + Shift + R.
+3. Check the browser console.
+4. Make sure the JS and XML files are loaded.
