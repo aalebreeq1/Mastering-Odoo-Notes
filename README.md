@@ -2,7 +2,6 @@
 
 ## Table of Contents
 
-- [Odoo Roadmap](#odoo-roaadmap)
 - [Creating Module Using CLI](#creating-module-using-cli)
 - [Data Types](#data-types-available-in-odoo)
 - [Relational Fields](#relational-fields)
@@ -2735,3 +2734,343 @@ Important:
 4. Do not assume that all fields are available in vals.
 5. Avoid unnecessary calls to ensure_one().
 6. Add the inherited model's module to depends in the manifest.
+
+## API Decorators
+
+Decorators are used to define how and when a method
+should execute in Odoo.
+
+```python
+from odoo import api, models, fields
+```
+
+### @api.model
+
+Its used for methods that work at the model level
+rather than on specific records.
+
+self is still a recordset, but the records inside
+self are not relevant to the method.
+
+```python
+@api.model
+def get_ticket_count(self):
+    return self.search_count([])
+```
+
+Calling the method:
+
+```python
+count = self.env['ticket.ticket'].get_ticket_count()
+```
+
+Common uses:
+- Model-level operations
+- Retrieving configuration
+- Creating helper methods
+- Overriding default_get()
+
+### @api.model_create_multi
+
+Its used to support the creation of single or
+multiple records.
+
+```python
+@api.model_create_multi
+def create(self, vals_list):
+    for vals in vals_list:
+        vals.setdefault('user_id', self.env.uid)
+
+    return super().create(vals_list)
+```
+
+Even when creating a single record, the decorator
+converts the dictionary into a list of dictionaries.
+
+### @api.depends
+
+Its used to define the fields that trigger the
+recomputation of a computed field.
+
+```python
+total = fields.Float(
+    compute='_compute_total',
+    store=True
+)
+
+@api.depends('quantity', 'price')
+def _compute_total(self):
+    for record in self:
+        record.total = record.quantity * record.price
+```
+
+#### Relational Dependencies
+
+Its possible to depend on fields from related models.
+
+```python
+@api.depends('order_line.price_subtotal')
+def _compute_total(self):
+    for record in self:
+        record.total = sum(
+            record.order_line.mapped('price_subtotal')
+        )
+```
+
+Note: The computed method must assign a value to
+the computed field for every record in self.
+
+### @api.depends_context
+
+Its used when a non-stored computed field depends
+on specific context values.
+
+```python
+display_amount = fields.Float(
+    compute='_compute_display_amount'
+)
+
+@api.depends('amount')
+@api.depends_context('show_amount')
+def _compute_display_amount(self):
+    for record in self:
+        if self.env.context.get('show_amount'):
+            record.display_amount = record.amount
+        else:
+            record.display_amount = 0.0
+```
+
+Accessing the computed value with a different context:
+
+```python
+amount = record.with_context(
+    show_amount=True
+).display_amount
+```
+
+Special supported context dependencies:
+
+| Key | Description |
+|---|---|
+| company | Current company |
+| uid | Current user and superuser mode |
+| active_test | Archived record filtering |
+
+Note: @api.depends_context is intended for non-stored
+computed fields.
+
+### @api.onchange
+
+Its used to update field values when another field
+changes in the form view.
+
+```python
+@api.onchange('quantity', 'price')
+def _onchange_total(self):
+    self.total = self.quantity * self.price
+```
+
+#### Returning a Warning
+
+```python
+@api.onchange('quantity')
+def _onchange_quantity(self):
+    if self.quantity < 0:
+        return {
+            'warning': {
+                'title': 'Invalid Quantity',
+                'message': 'Quantity cannot be negative.',
+            }
+        }
+```
+
+Important:
+- Does not automatically execute during create() or write().
+- Works with temporary form values (pseudo-records).
+- Does not support dotted dependencies.
+- Do not use CRUD methods on the onchange pseudo-record.
+- Use field assignments or update() instead.
+
+### @api.constrains
+
+Its used to validate field values when creating
+or updating records.
+
+```python
+from odoo.exceptions import ValidationError
+
+@api.constrains('amount')
+def _check_amount(self):
+    for record in self:
+        if record.amount <= 0:
+            raise ValidationError(
+                "Amount must be greater than zero."
+            )
+```
+
+Validating multiple fields:
+
+```python
+@api.constrains('start_date', 'end_date')
+def _check_dates(self):
+    for record in self:
+        if record.start_date and record.end_date:
+            if record.end_date < record.start_date:
+                raise ValidationError(
+                    "End date cannot be before start date."
+                )
+```
+
+Important:
+- Executed when one of the declared fields is included
+  in create() or write().
+- Does not support dotted relational field names.
+- Raise ValidationError when the validation fails.
+
+### @api.ondelete
+
+Its used to execute validation before deleting records.
+
+```python
+from odoo.exceptions import UserError
+
+@api.ondelete(at_uninstall=False)
+def _unlink_except_draft(self):
+    for record in self:
+        if record.state != 'draft':
+            raise UserError(
+                "Only draft records can be deleted."
+            )
+```
+
+| Value | Description |
+|---|---|
+| at_uninstall=False | Skip validation during module uninstallation |
+| at_uninstall=True | Execute validation during module uninstallation |
+
+Normally at_uninstall=False is recommended for
+business validations.
+
+### @api.autovacuum
+
+Its used to execute cleanup methods through Odoo's
+daily autovacuum scheduled action.
+
+Example of deleting expired temporary logs:
+
+```python
+@api.autovacuum
+def _cleanup_expired_logs(self):
+    expired_logs = self.search([
+        ('expiration_date', '<', fields.Date.today())
+    ])
+
+    expired_logs.unlink()
+```
+
+Common uses:
+- Removing expired records
+- Cleaning temporary data
+- Removing old logs
+
+Note: Autovacuum method names must start with _.
+
+### @api.private
+
+Its used to prevent a method from being called
+remotely through RPC.
+
+```python
+@api.private
+def process_internal_data(self):
+    # Internal business logic
+    pass
+```
+
+The method can still be called internally from Python.
+
+Normally private methods are defined by adding _
+before the method name.
+
+```python
+def _process_internal_data(self):
+    pass
+```
+
+### @api.readonly
+
+Its used to indicate that a method can execute using
+a read-only database cursor when called through RPC.
+
+```python
+@api.model
+@api.readonly
+def get_ticket_count(self):
+    return self.search_count([])
+```
+
+Note: The method should not create, update or
+delete records.
+
+## API Decorators Comparison
+
+| Decorator | Purpose | When Executed |
+|---|---|---|
+| @api.model | Model-level method | When called |
+| @api.model_create_multi | Batch record creation | During create() |
+| @api.depends | Field dependencies | When recomputation is required |
+| @api.depends_context | Context dependencies | When computing under a different context |
+| @api.onchange | Update form values | When a form field changes |
+| @api.constrains | Validate records | During create() or write() |
+| @api.ondelete | Validate deletion | During unlink() |
+| @api.autovacuum | Automatic cleanup | Daily autovacuum job |
+| @api.private | Prevent remote execution | When RPC access is checked |
+| @api.readonly | Support read-only RPC execution | When called through RPC |
+
+## Common Decorator Comparisons
+
+### @api.depends vs @api.onchange
+
+| @api.depends | @api.onchange |
+|---|---|
+| Computes field values | Updates form values |
+| Works through the ORM | Mainly works in form views |
+| Supports relational dependencies | Supports simple field names |
+| Can be stored in the database | Does not save changes directly |
+
+### @api.constrains vs @api.onchange
+
+| @api.constrains | @api.onchange |
+|---|---|
+| Enforces business validation | Provides immediate UI feedback |
+| Executes during create() or write() | Executes during form changes |
+| Can prevent saving invalid records | Cannot guarantee data integrity |
+| Raises ValidationError | Can return warnings |
+
+### @api.model vs @api.model_create_multi
+
+| @api.model | @api.model_create_multi |
+|---|---|
+| General model-level operations | Record creation |
+| Record contents are not relevant | Processes vals_list |
+| Return type depends on the method | Returns newly created records |
+
+### When No Decorator Is Required
+
+Normal record-level methods do not require a decorator.
+
+```python
+def action_confirm(self):
+    for record in self:
+        record.state = 'confirmed'
+```
+
+The same applies when overriding write() or unlink().
+
+```python
+def write(self, vals):
+    return super().write(vals)
+
+def unlink(self):
+    return super().unlink()
+```
