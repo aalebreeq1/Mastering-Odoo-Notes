@@ -51,6 +51,12 @@
 - [Context](#context)
 - [Environment Modification Methods](#environment-modification-methods)
 - [Environment Methods Comparison](#environment-methods-comparison)
+- [Model Types](#model-types)
+- [Model Attributes](#model-attributes)
+- [Model Inheritance](#model-inheritance)
+- [Method Overriding](#method-overriding)
+- [Overriding CRUD Methods](#overriding-crud-methods)
+- [Common Mistakes in Method Overriding](#common-mistakes-in-method-overriding)
 ## Data Types Available in odoo
 
 ### Char
